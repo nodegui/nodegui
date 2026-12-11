@@ -1,6 +1,7 @@
 import { QWidget } from '../QWidget';
 import { CursorShape } from '../../QtEnums/CursorShape';
 import { QCursor } from '../../..';
+import { prepareInlineStyleSheet } from '../../core/Style/StyleSheet';
 
 describe('QWidget', () => {
     let view = new QWidget();
@@ -49,6 +50,35 @@ describe('QWidget', () => {
         color: black;
       }
   `);
+    });
+    it('names a widget without an objectName for its inline style', () => {
+        const first = new QWidget();
+        const second = new QWidget();
+        first.setInlineStyle('color: black;');
+        second.setInlineStyle('color: black;');
+        expect(first.objectName()).not.toBe('');
+        expect(first.objectName()).not.toEqual(second.objectName());
+        expect(first.styleSheet()).toEqual(`
+      #${first.objectName()} {
+        color: black;
+      }
+  `);
+    });
+    it('names widgets apart across copies of the style module', () => {
+        // A fresh copy of the module, as a second copy of NodeGui would have.
+        const load = (): typeof prepareInlineStyleSheet => {
+            let prepare = prepareInlineStyleSheet;
+            jest.isolateModules(() => {
+                prepare = require('../../core/Style/StyleSheet').prepareInlineStyleSheet;
+            });
+            return prepare;
+        };
+        const first = new QWidget();
+        const second = new QWidget();
+        load()(first, 'color: black;');
+        load()(second, 'color: black;');
+        expect(first.objectName()).not.toBe('');
+        expect(first.objectName()).not.toEqual(second.objectName());
     });
     it('setGeometry', () => {
         view.setGeometry(10, 11, 12, 13);
